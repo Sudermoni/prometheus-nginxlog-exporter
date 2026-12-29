@@ -1,0 +1,76 @@
+= NGINX-to-Prometheus log file exporter
+
+Helper tool that continuously reads an NGINX log file (or any kind of similar log file) and exports metrics.
+
+== Usage
+
+You can either use a simple configuration, using command-line flags, or create
+a configuration file with a more advanced configuration.
+
+Use the command-line:
+
+[source]
+----
+$ ./prometheus-nginxlog-exporter
+----
+
+Installation
+------------
+
+### Manual installation, with systemd
+
+Downloading the complete source directory build the package using go and the pre-built package is already here, you can download the
+binary itself and manually configure systemd to start it. You can find an
+example unit file for this service
+
+Simply copy the unit file to `/etc/systemd/system`:
+
+    $ wget -O /etc/systemd/system/prometheus-nginxlog-exporter.service https://stash.synchronoss.net/projects/SNCRSCV/repos/scv_software/browse/scv-prometheus-exporter_tools/prometheus-nginxlog-exporter/prometheus-nginxlog-exporter.service
+    $ systemctl enable prometheus-nginxlog-exporter
+    $ systemctl start prometheus-nginxlog-exporter
+    $ systemctl status prometheus-nginxlog-exporter
+
+The shipped unit file expects the binary to be located in
+`/usr/sbin/prometheus-nginxlog-exporter` (if you sideload the exporter without
+using your package manager, you might want to put it to `/usr/local`, instead). Adjust
+to your own needs.
+
+### Build from source
+
+Clone this repository and just run `go build`:
+
+    $ git clone https://stash.synchronoss.net/scm/sncrscv/scv_software.git
+    $ cd prometheus-nginxlog-exporter
+    $ go build
+
+== Collected metrics
+
+This exporter collects the following metrics. This collector can listen on
+log file (/var/log/nginx/access.log) at once and publish metrics in different namespaces. Each
+metric uses the labels `method` (containing the HTTP request method) and
+`status` (containing the HTTP status code).
+
+Metrics are exported at the `/metrics` path.
+
+These metrics are exported:
+
+|===
+| `nginx_requests_total` | The total amount of backend requests/responses.
+| `nginx_client_requests_total` | The total amount of requests/responses from frontend with various protocols and status codes.
+| `nginx_bytes_received_total` | The total amount of received traffic in bytes from backend nodes.
+| `nginx_bytes_sent_total` | The total amount of sent traffic in bytes from backend nodes.
+| `nginx_log_exporter_last_scrape_time` .
+|===
+
+Additional labels can be configured in the configuration file (see below).
+
+Exported metrics will have the following format:
+[source]
+----
+nginx_requests_total{instance="10.162.40.64:8100", ...}
+nginx_client_requests_total{instance="10.162.40.64:8100", ...}
+...
+
+### Log sources
+
+Currently, the exporter supports reading log data from the file: /var/log/nginx/access.log.
